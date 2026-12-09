@@ -35,9 +35,9 @@ let inventario = productos;
 function actualizarVista() {
   let lista = buscarProductos(inventario, buscador.value);
   // TODO 2: filtra la lista por la categoría elegida en filtroCategoria
-  lista = filtrarPorCategoria(inventario, buscador.value)
+  lista = filtrarPorCategoria(lista, filtroCategoria.value)
   // TODO 3: ordena la lista por el campo elegido en orden
-  lista = ordenarProductos(inventario, buscador.value)
+  lista = ordenarProductos(lista, orden.value)
 
   vista.pintarTabla(lista, cuerpoTabla);
   vista.pintarResumen(lista.length, inventario.length, valorAlmacen(inventario), resumen);
@@ -62,17 +62,19 @@ orden.addEventListener('change', actualizarVista)
 // --- Ejercicio 4: borrar y cambiar oferta (delegación en la tabla) ---
 // TODO: un solo escuchador 'click' en cuerpoTabla
 cuerpoTabla.addEventListener('click', (evento) => {
-  const boton = evento.target
+  const accion = evento.target.getAttribute('data-accion');
+  if (accion === null) return;
 
-  if (boton.dataset.accion === 'eliminar') {
-    eliminarProducto(inventario, Number(boton.dataset.id));
-    actualizarVista();
+  const id = evento.target.getAttribute('data-id');
+
+  if (accion === 'borrar') {
+    inventario = eliminarProducto(inventario, id);
+  }
+  if (accion === 'oferta') {
+    inventario = cambiarOferta(inventario, id);
   }
 
-  if (boton.dataset.accion === 'oferta') {
-    cambiarOferta(inventario, Number(boton.dataset.id));
-    actualizarVista
-  }
+  actualizarVista();
 });
 
 // --- Ejercicio 5: agregar un producto ---
@@ -81,7 +83,7 @@ formulario.addEventListener('submit', (evento) => {
   evento.preventDefault();
 
   const nuevoProducto = {
-    nombre: campoNombre.value,
+    nombre: campoNombre.value.trim(),
     categoria: campoCategoria.value,
     precio: Number(campoPrecio.value),
     stock: Number(campoStock.value),
