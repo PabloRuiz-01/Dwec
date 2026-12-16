@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rick and Morty - Cargar más</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #202329;
+            color: white;
+            margin: 20px;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        #galeria {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .tarjeta {
+            background: #3c3e44;
+            border-radius: 12px;
+            overflow: hidden;
+            text-align: center;
+            padding-bottom: 15px;
+        }
+
+        .tarjeta img {
+            width: 100%;
+        }
+
+        .estado-alive {
+            color: lightgreen;
+        }
+
+        .estado-dead {
+            color: #ff6961;
+        }
+
+        .estado-unknown {
+            color: #ffd166;
+        }
+
+        #cargarMas {
+            display: block;
+            margin: 30px auto;
+            padding: 12px 25px;
+            background: #97ce4c;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        #cargarMas:disabled {
+            background: gray;
+            cursor: not-allowed;
+        }
+
+        #contador {
+            text-align: center;
+            font-size: 18px;
+        }
+
+        #aviso {
+            text-align: center;
+            margin: 15px;
+        }
+
+        .error {
+            color: red;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <h1>Galería Rick and Morty</h1>
+
+    <section id="galeria"></section>
+    <p id="contador">Cargando personajes...</p>
+    <p id="aviso"></p>
+
+    <button id="cargarMas" disabled>
+        Cargar más
+    </button>
+    <script type="module">
+
+        const API = 'https://rickandmortyapi.com/api/character';
+        const galeria = document.querySelector('#galeria');
+        const contador = document.querySelector('#contador');
+        const aviso = document.querySelector('#aviso');
+        const boton = document.querySelector('#cargarMas');
+
+        let siguientePagina = null;
+        let totalPersonajes = 0;
+        let personajesCargados = 0;
+
+        function crearTarjeta(personaje) {
+            const tarjeta = document.createElement('article');
+            tarjeta.classList.add('tarjeta');
+            const foto = document.createElement('img');
+            foto.src = personaje.image;
+            foto.alt = personaje.name;
+            const nombre = document.createElement('h2');
+            nombre.textContent = personaje.name;
+            const datos = document.createElement('p');
+            datos.textContent =
+                `${personaje.species} · ${personaje.status}`;
+            const estado = personaje.status.toLowerCase();
+            datos.classList.add(`estado-${estado}`);
+            tarjeta.append(foto, nombre, datos);
+            return tarjeta;
+        }
+
+        function actualizarContador() {
+
+            contador.textContent =
+                `${personajesCargados} de ${totalPersonajes} personajes`;
+        }
+
+        async function cargarPagina(url) {
+            boton.disabled = true;
+            aviso.textContent = 'Cargando...';
+            aviso.classList.remove('error');
+
+            try {
+                const respuesta = await fetch(url);
+                if (!respuesta.ok) {
+                    throw new Error(`Error HTTP ${respuesta.status}`);
+                }
+
+                const datos = await respuesta.json();
+
+                const tarjetas = datos.results.map(crearTarjeta);
+
+                galeria.append(...tarjetas);
+                totalPersonajes = datos.info.count;
+                personajesCargados += datos.results.length;
+                siguientePagina = datos.info.next;
+                actualizarContador();
+                aviso.textContent = '';
+                if (siguientePagina === null) {
+                    boton.hidden = true;
+                    aviso.textContent =
+                        'Ya están todos los personajes.';
+                }
+            } catch (error) {
+                aviso.textContent =
+                    `Error al cargar los personajes: ${error.message}`;
+                aviso.classList.add('error');
+            } finally {
+                if (siguientePagina !== null) {
+                    boton.disabled = false;
+                }
+            }
+        }
+
+        await cargarPagina(API);
+
+        boton.addEventListener('click', () => {
+
+            if (siguientePagina !== null) {
+                cargarPagina(siguientePagina);
+            }
+        });
+
+    </script>
+
+</body>
+
+</html>

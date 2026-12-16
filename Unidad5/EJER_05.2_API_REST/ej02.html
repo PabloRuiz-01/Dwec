@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galería Rick and Morty</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #202329;
+            color: white;
+            margin: 20px;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        #galeria {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .tarjeta {
+            background: #3c3e44;
+            border-radius: 12px;
+            overflow: hidden;
+            text-align: center;
+            padding-bottom: 15px;
+        }
+
+        .tarjeta img {
+            width: 100%;
+        }
+
+        .tarjeta h2 {
+            font-size: 20px;
+        }
+
+        .estado-alive {
+            color: lightgreen;
+        }
+
+        .estado-dead {
+            color: #ff6961;
+        }
+
+        .estado-unknown {
+            color: #ffd166;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Galería Rick and Morty</h1>
+    <section id="galeria"></section>
+    <script type="module">
+        const API = 'https://rickandmortyapi.com/api/character';
+        const galeria = document.querySelector('#galeria');
+        function crearTarjeta(personaje) {
+            const tarjeta = document.createElement('article');
+            tarjeta.classList.add('tarjeta');
+            const foto = document.createElement('img');
+            foto.src = personaje.image;
+            foto.alt = personaje.name;
+            const nombre = document.createElement('h2');
+            nombre.textContent = personaje.name;
+            const datos = document.createElement('p');
+            datos.textContent =
+                `${personaje.species} · ${personaje.status}`;
+            const estado = personaje.status.toLowerCase();
+            datos.classList.add(`estado-${estado}`);
+            tarjeta.append(foto, nombre, datos);
+
+            return tarjeta;
+        }
+        async function cargarPersonajes() {
+            try {
+                const respuesta = await fetch(API);
+                if (!respuesta.ok) {
+                    throw new Error(`Error HTTP ${respuesta.status}`);
+                }
+                const datos = await respuesta.json();
+                const tarjetas = datos.results.map(crearTarjeta);
+                galeria.append(...tarjetas);
+            } catch (error) {
+                console.error('Error al cargar personajes:', error);
+            }
+        }
+
+        cargarPersonajes();
+
+    </script>
+
+</body>
+
+</html>
